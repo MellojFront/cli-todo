@@ -1,3 +1,8 @@
+import json
+import os
+
+FILE_NAME = "data_task.json"
+
 NAME_PROG = """########################################
 #                TODO                  #
 ########################################
@@ -5,19 +10,32 @@ NAME_PROG = """########################################
 
 HELP_PRINT = """------------------------------------------------
 Доступные команды для работы с TODO:
-- add 'ваша задача'
-- edit через запятую 'ID', 'Задача'
-- get_all получить список всех задач
-- todo 'ID'
-- exit выйти из программы
+- add      : 'ваша задача'
+- edit     : через запятую 'ID', 'Задача'
+- get_all  : получить список всех задач
+- todo     : 'ID'
+- exit     : выйти из программы
 ------------------------------------------------
 """
+
+
+def load_data():
+    if not os.path.exists(FILE_NAME):
+        return []
+    with open(FILE_NAME, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def save_data(tasks):
+    with open(FILE_NAME, "w", encoding="utf-8") as file:
+        json.dump(tasks, file, ensure_ascii=False, indent=4)
+
 
 print(NAME_PROG)
 print(HELP_PRINT)
 
-data = [["task-1", "[в процессе]"], ["task-2", "[в процессе]"]]
-data_todo = "[в процессе]"
+data = load_data()
+default_status = "[в процессе]"
 
 while True:
     print("Введите команду: ")
@@ -28,49 +46,61 @@ while True:
         break
 
     #   Добавить задачу
-    if comand == "add":
-        print("Введите задачу: ")
-        data.append([input(), data_todo])
+    elif comand == "add":
+        task_text = input("Введите задачу: ")
+        data.append({"task": task_text, "status": default_status})
+        save_data(data)
         print("Задача была добавлена!")
 
     #   Изменить задачу
-    if comand == "edit":
+    elif comand == "edit":
         try:
-            print("Введите ID задачи")
-            id = int(input())
-            print("Введите новую задачу: ")
-            edit_task = [input(), data_todo]
-            data[id] = edit_task
+            task_id = int(input("Введите ID задачи"))
+            if 0 <= task_id < len(data):
+                new_text = input("Введите новую задачу: ")
+                data[task_id] = new_text
+                save_data(data)
+                print("Задача обновлена!")
+            else:
+                print("Ошибка: задачи с таким ID нет!")
         except ValueError:
-            print("++++++++++++++++++++++++++++++++++++")
             print("Ошибка: ID должно быть числом!")
-            print("Попробуйте снова!")
-            print("++++++++++++++++++++++++++++++++++++")
 
     #   Изменить статус задачи
-    if comand == "todo":
-        print("Введите ID задачи:")
-        todo_id = int(input())
-
-        if data[todo_id][1] == "[в процессе]":
-            data[todo_id][1] = "[выполнена]"
-            print("Статус здачи изменен как '[выполнена]'")
-        else:
-            data[todo_id][1] = "[в процессе]"
-            print("Статус здачи изменен как '[в процессе]'")
-
-
+    elif comand == "todo":
+        try:
+            todo_id = int(input("Введите ID задачи: "))
+            if 0 <= todo_id < len(data):
+                if data[todo_id]["status"] == "[в процессе]":
+                    data[todo_id]["status"] = "[выполнена]"
+                else:
+                    data[todo_id]["status"] = "[в процессе]"
+                save_data(data)
+                print(f"Статус задачи изменен на '{data[todo_id]['status']}'")
+            else:
+                print("Ошибка: задачи с таким ID нет!")
+        except ValueError:
+            print("Ошибка: ID должен быть числом!")
 
     #   Получить все задачи
-    if comand == "get_all":
-        id = 0
-        for n in data:
-            print(f"ID: {id}: {n}")
-            id += 1
+    elif comand == "get_all":
+        if not data:
+            print("Список задач пуст.")
+        for task_id, item in enumerate(data):
+            print(f"ID: {task_id} | {item['status']} {item['task']}")
 
     #   Удаление задачи
-    if comand == "delete":
-        print("Введите ID задачи:")
-        delete_id = int(input())
-        data.pop(delete_id)
-        print("Задача удалена!")
+    elif comand == "delete":
+        try:
+            delete_id = int(input("Введите ID задачи: "))
+            if 0 <= delete_id < len(data):
+                data.pop(delete_id)
+                save_data(data)
+                print("Задача удалена!")
+            else:
+                print("Ошибка: задачи с таким ID нет!")
+        except ValueError:
+            print("Ошибка: ID должен быть числом!")
+
+    else:
+        print("Неизвестная команда. Попробуйте снова.")
